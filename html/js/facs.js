@@ -1,4 +1,4 @@
-var BASE_URL = 'facs/';
+var BASE_URL = 'https://leopold-briefe.csae8092.org/';
 var FACS_FILE_ENDING = '.jpg';
 
 var tileSources = Array.from(
