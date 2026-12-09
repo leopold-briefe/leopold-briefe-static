@@ -83,10 +83,10 @@
                                         <td>
                                             <xsl:choose>
                                                 <xsl:when test="./@corresp">
-                                                    <xsl:variable name="linkToOriginal">
-                                                        <xsl:value-of select="replace(./@corresp, '#', '')"/>
-                                                    </xsl:variable>
-                                                    <a href="{$linkToOriginal}.html"><xsl:value-of select="./@corresp"/></a>
+                                                    <xsl:for-each select="tokenize(normalize-space(@corresp), '\s+')">
+                                                        <a href="{concat(replace(., '^#', ''), '.html')}"><xsl:value-of select="."/></a>
+                                                        <xsl:if test="position() ne last()"><xsl:text> </xsl:text></xsl:if>
+                                                    </xsl:for-each>
                                                 </xsl:when>
                                                 <xsl:otherwise/>
                                             </xsl:choose>

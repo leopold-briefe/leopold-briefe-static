@@ -88,7 +88,8 @@
                                                     <li>
                                                         <xsl:choose>
                                                             <xsl:when test="@key">
-                                                                <a href="{concat(@key, '.html')}"><xsl:apply-templates select="./tei:title"></xsl:apply-templates></a>
+                                                                <xsl:variable name="key" select="tokenize(normalize-space(@key), '\s+')[1]"/>
+                                                                <a href="{concat($key, '.html')}"><xsl:apply-templates select="tei:title"></xsl:apply-templates></a>
                                                             </xsl:when>
                                                             <xsl:otherwise>
                                                                 <xsl:apply-templates select="./tei:title"></xsl:apply-templates>

@@ -54,11 +54,9 @@ for x in files:
             pass          
         item["link"] = link_to_letter
         item["label"] = y.attrib["n"]
-        try:
-            original_letter_id = y.attrib["corresp"].split("#")[-1]
-            item["original_letter_id"] = original_letter_id
-        except KeyError:
-                pass
+        corresp = y.attrib.get("corresp")
+        if corresp:
+            item["original_letter_id"] = corresp.split()[0].lstrip("#")
         item["kind"] = kind
         try:
             date_node = any_xpath(y, ".//tei:date")[0]
