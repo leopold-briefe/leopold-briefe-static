@@ -38,6 +38,7 @@ function createCalendar(i18n, allEvents, onEventClick) {
     function selectMonth(year, monthIndex) {
         calendar.setData({ events: allEvents, currentYear: year });
         currentYear = calendar.currentYear;
+        writeYearToURL(currentYear);
         renderFilteredYear();
         const month = calendar.querySelectorAll("acdh-ch-calendar-year table")[monthIndex];
         const caption = month.querySelector("caption");
@@ -176,6 +177,7 @@ function createCalendar(i18n, allEvents, onEventClick) {
     calendar.addEventListener("calendar-event-click", onEventClick);
     calendar.addEventListener("calendar-year-select", (event) => {
         currentYear = event.detail.year;
+        writeYearToURL(currentYear);
         renderFilteredYear();
     });
 
@@ -403,18 +405,62 @@ async function request(url) {
         .map((event) => ({ ...event, date: new Date(event.date) }))
         .filter((event) => !Number.isNaN(event.date.getTime()));
 
+    if (dated.length === 0) {
+        throw new Error("Calendar data contains no valid dated events.");
+    }
+    const years = dated.map((event) => event.date.getUTCFullYear());
+    const firstYear = Math.min(...years);
+    const lastYear = Math.max(...years);
+
     // The calendar needs real dates, so undated events go into a dummy year after the last real one.
-    undatedYear = Math.max(...dated.map((event) => event.date.getUTCFullYear())) + 1;
+    undatedYear = lastYear + 1;
     const undated = events
         .filter((event) => !event.date)
         .map((event) => ({ ...event, date: new Date(Date.UTC(undatedYear, 0, 1)) }));
 
-    return [...dated, ...undated];
+    return {
+        events: [...dated, ...undated],
+        firstYear,
+        lastYear,
+        hasUndated: undated.length > 0,
+    };
+}
+
+function parseDateParam(value, { firstYear, lastYear, hasUndated }) {
+    if (value === "undated" && hasUndated) {
+        return { year: undatedYear };
+    }
+
+    if (!/^\d{4}(?:-\d{2}-\d{2})?$/.test(value ?? "")) return null;
+
+    const year = Number(value.slice(0, 4));
+    if (year < firstYear || year > lastYear) return null;
+    if (value.length === 4) return { year };
+
+    const date = new Date(`${value}T00:00:00Z`);
+    if (Number.isNaN(date.getTime()) || date.toISOString().slice(0, 10) !== value) {
+        return null;
+    }
+    return { year, date: value };
+}
+
+function writeYearToURL(year) {
+    const url = new URL(window.location.href);
+    url.searchParams.set("date", year === undatedYear ? "undated" : String(year));
+    window.history.replaceState({}, "", url);
 }
 
 try {
-    const events = await request("js-data/calendarData.json");
-    createCalendar(de, events, onEventClick);
+    const data = await request("js-data/calendarData.json");
+    const params = new URLSearchParams(window.location.search);
+    const selection = parseDateParam(params.get("date"), data);
+    if (selection) currentYear = selection.year;
+    createCalendar(de, data.events, onEventClick);
+    if (selection?.date) {
+        document
+            .querySelector(`acdh-ch-calendar-year button[aria-label="${selection.date}"]`)
+            ?.scrollIntoView({ behavior: "smooth", block: "center" });
+    }
     console.log("Successfully created calendar.");
 } catch (error) {
     console.error("Failed to create calendar.\n", String(error));
